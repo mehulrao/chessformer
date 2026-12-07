@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chessformer"
+version = "0.1.0"
+description = "Recurrent geometry-aware chess transformers pushing the sub-1M / <=2 MB searchless chess frontier."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Mehul Rao", email = "mehulrao@gmail.com" }]
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.5",
+    "numpy>=1.26",
+    "python-chess>=1.999",
+    "safetensors>=0.4",
+    "huggingface-hub>=0.25",
+]
+
+[tool.setuptools.packages.find]
+include = ["chessformer*"]

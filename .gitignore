@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Training artifacts, datasets, and model weight binaries (hosted on Hugging Face)
+runs/
+data/
+results/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
