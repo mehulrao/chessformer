@@ -2,8 +2,8 @@
 
 **ChessFormer** is a recurrent, geometry-aware chess transformer family pushing the sub-1M / <=2 MB searchless chess frontier.
 
-- **ChessFormer-898K** (`898,102` params / `1.81 MB` bf16): **78.9%** on DeepMind's 10,000-puzzle benchmark, **2179 ± 37 Elo** under the exact 600-game Stockfish 19 Pawn protocol (**0 tree search**), and **3208 ± 57 Elo** with 800 nodes of Rust MCTS.
-- **ChessFormer-8.93M** (`8,929,998` params / `17.88 MB` bf16, 80M positions): **83.3%** on DeepMind 10k, **2474 ± 66** standard raw Elo, and **58.0%** (`+32 =52 -16`) outright against Stockfish 2500 with **0 tree search**.
+- **ChessFormer-898K** (`898,102` params / `1.81 MB` bf16): **80.05%** on DeepMind's 10,000-puzzle benchmark (**78.9%** at equal 180M positions; **80.05%** after Stage-2 distillation from our leak-free 8.93M teacher), **2203 ± 38 Elo** (**2227 ± 39 Elo** with 0-byte Regret-GRPO RL!) under the exact 600-game Stockfish 19 Pawn protocol, **50.5%** (`+27 =47 -26`) outright against Stockfish 2500 with **0 tree search**, and **3208 ± 57 Elo** with 800 nodes of Rust MCTS.
+- **ChessFormer-8.93M** (`8,929,998` params / `17.88 MB` bf16, 80M positions): **83.3%** on DeepMind 10k, **2474 ± 66** standard raw Elo, **58.0%** (`+32 =52 -16`) outright against Stockfish 2500 with **0 tree search**, and **3256 ± 57 Elo** with 800 nodes of Rust MCTS.
 
 Pretrained weights are hosted on Hugging Face: **[huggingface.co/mehulrao2/chessformer](https://huggingface.co/mehulrao2/chessformer)**.
 
@@ -17,26 +17,26 @@ All models were trained on leak-free Lichess Stockfish-labeled positions with ev
 
 ### DeepMind 10,000-Puzzle Benchmark (Exact Sequence, 0 Search)
 
-| Rating Band | Puzzles | `d3xvn/pawn` (942K) | **ChessFormer-898K (898K)** | Delta vs. Pawn | **ChessFormer-8.93M (8.93M)** |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| 400–799 | 850 | 98.1% | **98.9%** | +0.8% | 99.5% |
-| 800–1199 | 2,886 | 94.1% | **96.0%** | +1.9% | 97.2% |
-| 1200–1599 | 2,485 | 84.5% | **87.8%** | +3.3% | 91.9% |
-| 1600–1999 | 1,923 | 64.6% | **71.9%** | +7.3% | 79.8% |
-| 2000–2399 | 1,372 | 37.0% | **46.0%** | +9.0% | 55.6% |
-| 2400–2799 (GM) | 479 | 12.7% | **17.1%** | +4.4% | 20.3% |
-| **Overall (10,000)** | **10,000** | **74.6%** | **78.9%** | **+4.3%** | **83.3%** |
+| Rating Band | Puzzles | `d3xvn/pawn` (0.94M) | **ChessFormer-898K (S1, 180M)** | **ChessFormer-898K-KD (1.81 MB)** | Delta vs. Pawn | **ChessFormer-8.93M (8.93M)** |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 400–799 | 850 | 98.1% | 98.9% | **99.2%** | +1.1% | 99.5% |
+| 800–1199 | 2,886 | 94.1% | 96.0% | **96.3%** | +2.2% | 97.2% |
+| 1200–1599 | 2,485 | 84.5% | 87.8% | **89.3%** | +4.8% | 91.9% |
+| 1600–1999 | 1,923 | 64.6% | 71.9% | **74.0%** | **+9.4%** | 79.8% |
+| 2000–2399 | 1,372 | 37.0% | 46.0% | **48.2%** | **+11.2%** | 55.6% |
+| 2400–2799 (GM) | 479 | 12.7% | 17.1% | **16.7%** | +4.0% | 20.3% |
+| **Overall (10,000)** | **10,000** | **74.6%** | **78.9%** | **80.05%** | **+5.45%** | **83.3%** |
 
 ### Stockfish 19 Match Evaluation (0 Tree Search)
 
-| Benchmark / Rung | Protocol | `d3xvn/pawn` (942K) | **ChessFormer-898K (898K)** | **ChessFormer-8.93M (8.93M)** |
-| :--- | :--- | ---: | ---: | ---: |
-| Stockfish 1600 (200g) | Pawn 50 ms | 84.0% | **90.2%** (`+172 =17 -11`) | **94.8%** (`+184 =11 -5`) |
-| Stockfish 1900 (200g) | Pawn 50 ms | 69.8% | **74.2%** (`+128 =41 -31`) | **84.8%** (`+155 =29 -16`) |
-| Stockfish 2200 (200g) | Pawn 50 ms | 55.2% | **62.3%** (`+91 =67 -42`) | **70.5%** (`+109 =64 -27`) |
-| **Pawn 600g MLE Elo** | **Pawn 50 ms** | **~2109** | **2179 ± 37** (+70 Elo) | **2284 ± 41** (+175 Elo) |
-| Stockfish 2500 (100g, bonus) | Pawn 50 ms | — | **47.5%** (`+26 =43 -31`) | **58.0%** (`+32 =52 -16`) |
-| **Standard 100k-node Ladder** | **No rep filter** | — | **2293 ± 65** | **2474 ± 66** |
+| Benchmark / Rung | Protocol | `d3xvn/pawn` (0.94M) | **898K (S1 180M)** | **898K-KD (1.81 MB)** | **898K-KD + GRPO** | **ChessFormer-8.93M** |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| Stockfish 1600 (200g) | Pawn 50 ms | 84.0% | 90.2% | 88.5% | **91.5%** (`+174=18-8`) | 94.8% |
+| Stockfish 1900 (200g) | Pawn 50 ms | 69.8% | 74.2% | 79.2% | **80.2%** (`+138=45-17`) | 84.8% |
+| Stockfish 2200 (200g) | Pawn 50 ms | 55.2% | 62.3% | 64.8% | **66.2%** (`+100=65-35`) | 70.5% |
+| **Pawn 600g MLE Elo** | **Pawn 50 ms** | **~2109** | **2179 ± 37** | **2203 ± 38** (+94) | **2227 ± 39** (+118) | **2284 ± 41** |
+| Stockfish 2500 (100g, bonus) | Pawn 50 ms | — | 47.5% | **50.5%** (`+27=47-26`) | — | **58.0%** (`+32=52-16`) |
+| **Standard 100k-node Ladder** | **No rep filter** | — | 2293 ± 65 | **2369 ± 65** | 2363 ± 65 | **2474 ± 66** |
 
 > **Honest caveat on limited-strength Stockfish Elo:** Stockfish `UCI_LimitStrength` Elo ratings are draw-inflated relative to human FIDE/Lichess pools (as noted in `d3xvn/pawn`). We report the exact 600-game 50 ms Pawn protocol for strict apples-to-apples comparison, alongside the stricter 100k-node standard ladder without repetition filtering and exact-sequence puzzle solve rates.
 
@@ -188,7 +188,8 @@ Model weights are hosted on Hugging Face at **[mehulrao2/chessformer](https://hu
 
 | Model | HF Subfolder | Params | Size (`bf16`) | Config |
 | :--- | :--- | ---: | ---: | :--- |
-| ChessFormer-898K | `chessformer-898k/model.safetensors` | 898,102 | 1.81 MB | [`weights/chessformer_898k_config.json`](weights/chessformer_898k_config.json) |
+| ChessFormer-898K (v0.2 KD) | `chessformer-898k/model.safetensors` | 898,102 | 1.81 MB | [`weights/chessformer_898k_config.json`](weights/chessformer_898k_config.json) |
+| ChessFormer-898K-GRPO | `chessformer-898k-grpo/model.safetensors` | 898,102 | 1.81 MB | [`weights/chessformer_898k-grpo_config.json`](weights/chessformer_898k-grpo_config.json) |
 | ChessFormer-8.93M | `chessformer-8.93m/model.safetensors` | 8,929,998 | 17.88 MB | [`weights/chessformer_8.93m_config.json`](weights/chessformer_8.93m_config.json) |
 
 To publish updated checkpoints to Hugging Face after `hf auth login`:

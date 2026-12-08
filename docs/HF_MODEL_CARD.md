@@ -17,10 +17,11 @@ Code, training scripts, evaluation suite, and browser play server: [github.com/m
 
 ## Included Checkpoints
 
-| Model | Folder | Params | Weights (`bf16`) | Training Data (Leak-Free) | DeepMind 10k Puzzles | SF19 Pawn Protocol (600g) | SF19 Std Raw (100k nodes) | vs. SF 2500 (100g, 0 search) | + Rust MCTS v2 (800n) |
-| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **ChessFormer-898K** | `chessformer-898k/` | 898,102 | 1.81 MB | 180M pos | **78.90%** | **2179 ± 37** | 2293 ± 65 | 47.5% (+26 =43 -31) | 3208 ± 57 |
-| **ChessFormer-8.93M** | `chessformer-8.93m/` | 8,929,998 | 17.88 MB | 80M pos | **83.30%** | **2284 ± 41** | **2474 ± 66** | **58.0%** (+32 =52 -16) | 3256 ± 58 |
+| Model | Folder | Params | Weights (`bf16`) | Training (Leak-Free) | DeepMind 10k Puzzles | SF19 Pawn Protocol (600g) | SF19 Std Raw (100k nodes) | vs. SF 2500 (100g, 0 search) | + Rust MCTS v2 (800n) |
+| :--- | :--- | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
+| **ChessFormer-898K (v0.2 KD)** | `chessformer-898k/` | 898,102 | 1.81 MB | 180M + 90M KD | **80.05%** *(78.9% S1)* | **2203 ± 38** | **2369 ± 65** | **50.5%** (+27 =47 -26) | 3188–3208 ± 57 |
+| **ChessFormer-898K-GRPO** | `chessformer-898k-grpo/` | 898,102 | 1.81 MB | + Gentle Regret-GRPO | 79.17% | **2227 ± 39** (+118 vs Pawn) | 2363 ± 65 | — | — |
+| **ChessFormer-8.93M** | `chessformer-8.93m/` | 8,929,998 | 17.88 MB | 80M pos | **83.30%** | **2284 ± 41** | **2474 ± 66** | **58.0%** (+32 =52 -16) | **3256 ± 57** |
 
 All training pools had overlapping DeepMind 10k / sample puzzle positions scrubbed via exact 66-byte encoded-board matching before training.
 
@@ -73,7 +74,7 @@ python scripts/play.py
 
 ## Evaluation Caveats
 
-- Stockfish `UCI_LimitStrength` Elo ratings are draw-inflated relative to human FIDE/Lichess pools. The `2179 ± 37` (`898K`) and `2284 ± 41` (`8.93M`) ratings use the exact 600-game 50 ms `d3xvn/pawn` Stockfish 19 protocol for apples-to-apples comparison, alongside the stricter 100k-node standard ladder (`2293` / `2474`) and DeepMind's exact-sequence 10,000-puzzle benchmark (`78.90%` / `83.30%`).
+- Stockfish `UCI_LimitStrength` Elo ratings are draw-inflated relative to human FIDE/Lichess pools. The `2203 ± 38` (`898K-KD`), `2227 ± 39` (`898K-GRPO`), and `2284 ± 41` (`8.93M`) ratings use the exact 600-game 50 ms `d3xvn/pawn` Stockfish 19 protocol for apples-to-apples comparison, alongside the stricter 100k-node standard ladder (`2369` / `2363` / `2474`) and DeepMind's exact-sequence 10,000-puzzle benchmark (`80.05%` / `79.17%` / `83.30%`).
 
 ## License
 

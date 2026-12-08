@@ -99,6 +99,7 @@ def stage_release(
     stage_root: Path,
     repo_id: str,
     ckpt_898k: Path | None,
+    ckpt_898k_grpo: Path | None,
     ckpt_893m: Path | None,
     card_path: Path,
     pure_bf16: bool = True,
@@ -119,10 +120,12 @@ def stage_release(
     staged: list[dict] = []
     if ckpt_898k is not None:
         staged.append(_stage_variant(stage_root, "898k", ckpt_898k, repo_id, pure_bf16=pure_bf16))
+    if ckpt_898k_grpo is not None:
+        staged.append(_stage_variant(stage_root, "898k-grpo", ckpt_898k_grpo, repo_id, pure_bf16=pure_bf16))
     if ckpt_893m is not None:
         staged.append(_stage_variant(stage_root, "8.93m", ckpt_893m, repo_id, pure_bf16=pure_bf16))
     if not staged:
-        raise ValueError("Provide at least one checkpoint via --ckpt-898k and/or --ckpt-8.93m.")
+        raise ValueError("Provide at least one checkpoint via --ckpt-898k, --ckpt-898k-grpo, and/or --ckpt-8.93m.")
     return staged
 
 
@@ -135,6 +138,12 @@ def main() -> None:
         dest="ckpt_898k",
         default=None,
         help="path to ChessFormer-898K .safetensors or .pt checkpoint",
+    )
+    parser.add_argument(
+        "--ckpt-898k-grpo",
+        dest="ckpt_898k_grpo",
+        default=None,
+        help="optional path to ChessFormer-898K-KD + Regret-GRPO .safetensors or .pt checkpoint",
     )
     parser.add_argument(
         "--ckpt-8.93m",
@@ -150,6 +159,7 @@ def main() -> None:
     args = parser.parse_args()
 
     ckpt_898k = Path(args.ckpt_898k).expanduser().resolve() if args.ckpt_898k else None
+    ckpt_898k_grpo = Path(args.ckpt_898k_grpo).expanduser().resolve() if args.ckpt_898k_grpo else None
     ckpt_893m = Path(args.ckpt_893m).expanduser().resolve() if args.ckpt_893m else None
     card_path = Path(args.card).expanduser().resolve()
 
@@ -158,6 +168,7 @@ def main() -> None:
             stage_root=stage_root,
             repo_id=args.repo,
             ckpt_898k=ckpt_898k,
+            ckpt_898k_grpo=ckpt_898k_grpo,
             ckpt_893m=ckpt_893m,
             card_path=card_path,
         )
@@ -175,7 +186,7 @@ def main() -> None:
             repo_id=args.repo,
             repo_type="model",
             folder_path=str(stage_root),
-            commit_message="Upload ChessFormer v0.1 weights and model card",
+            commit_message="Upload ChessFormer v0.2 weights (898K-KD 80.05%, 898K-GRPO 2227 Elo, 8.93M)",
         )
         print(f"\nPublished to https://huggingface.co/{args.repo}")
 

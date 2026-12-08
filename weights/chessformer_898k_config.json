@@ -28,11 +28,13 @@
   "global_stem": 0,
   "params": 898102,
   "size_bytes": 1808212,
-  "dm10k_solved": 0.789,
-  "pawn_proto_elo": 2179,
-  "std_raw_elo": 2293,
+  "dm10k_solved": 0.8005,
+  "pawn_proto_elo": 2203,
+  "std_raw_elo": 2369,
   "mcts_n800_elo": 3208,
   "positions_trained": 180000000,
   "hf_repo": "mehulrao2/chessformer",
-  "hf_subfolder": "chessformer-898k"
+  "hf_subfolder": "chessformer-898k",
+  "sf2500_score": 0.505,
+  "stage": "stage2_kd_from_8.93m"
 }
