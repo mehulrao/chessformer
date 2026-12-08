@@ -47,7 +47,7 @@ def load_puzzles(path: Path, limit: int | None = None) -> list[dict]:
     return rows[:limit] if limit else rows
 
 
-@torch.inference_mode()
+@torch.no_grad()
 def evaluate_puzzles(
     model: torch.nn.Module,
     rows: list[dict],

@@ -678,7 +678,7 @@ def main() -> None:
 
         return total_loss
 
-    @torch.inference_mode()
+    @torch.no_grad()
     def evaluate_split(arrays: dict[str, torch.Tensor]) -> tuple[float, float, float]:
         model.eval()
         sums = torch.zeros(3, device=device)
