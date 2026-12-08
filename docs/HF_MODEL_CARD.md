@@ -42,7 +42,7 @@ import chess
 import torch
 from chessformer import encode_board, legal_slots, load_from_hf
 
-model = load_from_hf("mehulrao2/chessformer", variant="898k").eval()  # or variant="8.93m"
+model = load_from_hf("mehulrao2/chessformer", variant="898k").eval()  # or "898k-grpo", "8.93m"
 
 board = chess.Board()
 tokens = torch.from_numpy(encode_board(board)).unsqueeze(0).long()

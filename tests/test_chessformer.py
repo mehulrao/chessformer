@@ -72,9 +72,11 @@ DIVERSE_FENS = [
     "6k1/5ppp/8/8/3Q4/8/5PPP/4R1K1 b - - 0 30",
 ]
 
-# Optional local paths from the research workspace for pretrained parity & real puzzle checks
-REF_CHAMP_DIR = Path("/home/mehulrao/projects/chess/runs/cf-sub1m-v2-champ")
-REF_DM10K_CSV = Path("/home/mehulrao/projects/chess/data/puzzles/deepmind_puzzles_10k.csv")
+# Optional paths via environment variables for pretrained parity & full puzzle checks
+_ref_ckpt_env = os.environ.get("CHESSFORMER_REF_CKPT_DIR", "")
+_ref_puzzles_env = os.environ.get("CHESSFORMER_PUZZLES_CSV", "")
+REF_CHAMP_DIR = Path(_ref_ckpt_env) if _ref_ckpt_env else None
+REF_DM10K_CSV = Path(_ref_puzzles_env) if _ref_puzzles_env else None
 
 
 def _http_json(url: str, payload: dict | None = None) -> dict:
@@ -325,10 +327,13 @@ def test_safetensors_and_hf_loader_roundtrip() -> None:
 
 def test_pretrained_898k_parity_if_available() -> None:
     print("[4/8] Verifying pretrained ChessFormer-898K bf16 safetensors vs .pt parity on 16 positions...")
+    if REF_CHAMP_DIR is None:
+        print("  SKIP: Set CHESSFORMER_REF_CKPT_DIR to run local bf16 vs .pt parity check.")
+        return
     sf_src = REF_CHAMP_DIR / "model_pure_bf16.safetensors"
     pt_src = REF_CHAMP_DIR / "model.pt"
     if not (sf_src.exists() and pt_src.exists()):
-        print("  SKIP: Local training run directory not present (standalone environment).")
+        print("  SKIP: Local checkpoint files not present.")
         return
 
     assert sf_src.stat().st_size < 1_850_000, f"bf16 file too large: {sf_src.stat().st_size}"
@@ -377,7 +382,8 @@ def test_eval_puzzles_cli_smoke() -> None:
 
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
-        if (REF_CHAMP_DIR / "model_pure_bf16.safetensors").exists():
+        has_ref_sf = REF_CHAMP_DIR is not None and (REF_CHAMP_DIR / "model_pure_bf16.safetensors").exists()
+        if has_ref_sf:
             ckpt_arg = str(REF_CHAMP_DIR / "model_pure_bf16.safetensors")
             cfg_args = ["--config", str(ROOT / "weights" / "chessformer_898k_config.json")]
         else:
@@ -400,7 +406,8 @@ def test_eval_puzzles_cli_smoke() -> None:
             )
             cfg_args = []
 
-        if REF_DM10K_CSV.exists():
+        has_ref_csv = REF_DM10K_CSV is not None and REF_DM10K_CSV.exists()
+        if has_ref_csv:
             puzzles_arg = str(REF_DM10K_CSV)
         else:
             # Standalone fallback CSV with 20 valid mate-in-1 / simple puzzles
@@ -435,7 +442,7 @@ def test_eval_puzzles_cli_smoke() -> None:
         assert 0.0 <= out["solved"] <= 1.0
         assert 0.0 <= out["first_correct"] <= 1.0
         assert isinstance(out["bands"], dict) and len(out["bands"]) >= 1
-        if REF_DM10K_CSV.exists() and (REF_CHAMP_DIR / "model_pure_bf16.safetensors").exists():
+        if has_ref_csv and has_ref_sf:
             assert out["params"] == 898_102
             assert out["solved"] >= 0.50, f"Unexpectedly low 20-puzzle solve rate: {out['solved']}"
         print(f"  PASS: eval_puzzles.py solved={out['solved']:.1%} (n={out['n']}, params={out['params']:,}, {out['seconds']}s).")
@@ -445,7 +452,7 @@ def test_play_server_http_api() -> None:
     print("[6/8] Testing scripts/play.py HTTP API (/api/models, /api/state, /api/move) on CPU...")
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
-        if (REF_CHAMP_DIR / "model_pure_bf16.safetensors").exists():
+        if REF_CHAMP_DIR is not None and (REF_CHAMP_DIR / "model_pure_bf16.safetensors").exists():
             model_path = REF_CHAMP_DIR / "model_pure_bf16.safetensors"
             cfg_path = ROOT / "weights" / "chessformer_898k_config.json"
         else:
@@ -491,6 +498,8 @@ def test_play_server_http_api() -> None:
             assert models["device"] == "cpu"
             assert models["default_id"].startswith("file:")
             assert len(models["models"]) >= 1
+            model_ids = {m["id"] for m in models["models"]}
+            assert {"hf:898k", "hf:898k-grpo", "hf:8.93m"}.issubset(model_ids), f"Missing HF variants: {model_ids}"
 
             st0 = _http_json(f"{base}/api/state", {"moves": ["e2e4"]})
             assert st0["ply"] == 1 and st0["turn"] == "black" and st0["sans"] == ["e4"]
@@ -529,7 +538,7 @@ def test_upload_hf_dry_run() -> None:
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
         stage_dir = tmp / "staged"
-        if (REF_CHAMP_DIR / "model_pure_bf16.safetensors").exists():
+        if REF_CHAMP_DIR is not None and (REF_CHAMP_DIR / "model_pure_bf16.safetensors").exists():
             ckpt_898k = str(REF_CHAMP_DIR / "model_pure_bf16.safetensors")
         else:
             cfg = json.loads((ROOT / "weights" / "chessformer_898k_config.json").read_text())
@@ -600,9 +609,6 @@ def test_reasoner_smoke() -> None:
 
 
 def main() -> None:
-    assert os.environ.get("CUDA_VISIBLE_DEVICES", "") == "" or not torch.cuda.is_available(), (
-        "Run CPU test suite with CUDA_VISIBLE_DEVICES=''!"
-    )
     test_ray_geometry_exact_vs_python_chess()
     test_chessformer_v2_features_and_backward()
     test_safetensors_and_hf_loader_roundtrip()

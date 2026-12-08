@@ -91,7 +91,7 @@ Every row below was trained from scratch on the exact same 8,000,000 leak-free L
 
 ![Pareto Frontier and MCTS Scaling](assets/04_pareto_frontier.png)
 
-- **Searchless (left):** At `898K` params (`1.81 MB`), `ChessFormer-898K` (`78.9%`) outperforms `d3xvn/pawn` (`942K`, `74.6%`) by `+4.3%` while being `44K` parameters smaller. Scaling the same architecture to `ChessFormer-8.93M` (`8.93M` params, `80M` positions — over 100× fewer positions than DeepMind Searchless 9M's 10B dataset) reaches `83.3%` DM10k and beats Stockfish 2500 outright (`58%`) with zero search.
+- **Searchless (left):** At `898K` params (`1.81 MB`), `ChessFormer-898K-KD` (`80.05%`; `78.9%` Stage-1 at equal 180M positions) outperforms `d3xvn/pawn` (`942K`, `74.6%`) by `+5.45%` while being `44K` parameters smaller. Scaling the same architecture to `ChessFormer-8.93M` (`8.93M` params, `80M` positions — over 100× fewer positions than DeepMind Searchless 9M's 10B dataset) reaches `83.3%` DM10k and beats Stockfish 2500 outright (`58%`) with zero search.
 - **With 800-node MCTS v2 (right):** The same `1.81 MB` `ChessFormer-898K` weights reach `3208 ± 57` anchor Elo (`60%` vs. full-strength Stockfish 19 at 10k nodes, `92%` vs. Stockfish 2800), and `ChessFormer-8.93M` reaches `3256 ± 57` (`97%` vs. Stockfish 2800).
 
 ---
@@ -128,7 +128,7 @@ import chess
 import torch
 from chessformer import encode_board, legal_slots, load_from_hf
 
-# Automatically downloads 898k (1.81 MB) or 8.93m (17.88 MB) from Hugging Face Hub
+# Automatically downloads 898k (1.81 MB), 898k-grpo (1.81 MB), or 8.93m (17.88 MB) from Hugging Face Hub
 model = load_from_hf("mehulrao2/chessformer", variant="898k").eval()
 
 board = chess.Board()
@@ -197,6 +197,7 @@ To publish updated checkpoints to Hugging Face after `hf auth login`:
 ```bash
 python scripts/upload_hf.py --repo mehulrao2/chessformer \
     --ckpt-898k /path/to/chessformer_898k_bf16.safetensors \
+    --ckpt-898k-grpo /path/to/chessformer_898k_grpo_bf16.safetensors \
     --ckpt-8.93m /path/to/chessformer_8.93m_bf16.safetensors
 ```
 
@@ -204,9 +205,15 @@ python scripts/upload_hf.py --repo mehulrao2/chessformer \
 
 ## Roadmap
 
-- **Stage-2 Online Logit Distillation (`8.93M -> 898K`):** Distilling `ChessFormer-8.93M` back into the exact same `898K` (`1.81 MB`) architecture on 200M unseen leak-free positions (zero extra inference bytes).
-- **On-Policy Regret-GRPO (`scripts/train_grpo.py`):** Stockfish-verified group-relative RL post-training targeting tactical blunders with closed-form legal-move KL anchoring and zero extra parameters.
+**Shipped in v0.2:**
+- **Stage-2 Online Logit Distillation (`8.93M -> 898K`):** Distilled `ChessFormer-8.93M` into the exact `898K` (`1.81 MB`) architecture on 90M unseen leak-free positions (`80.05%` DM10k, `2203` Pawn-Elo, `50.5%` vs. Stockfish 2500 with zero search).
+- **On-Policy Regret-GRPO (`scripts/train_grpo.py`):** Stockfish-verified group-relative RL post-training with closed-form legal-move KL anchoring and zero extra parameters (`2227 ± 39` Pawn-Elo, `+118` over Pawn).
 - **ChessFormer-R1 (`chessformer/reasoner.py`):** Causal cross-attention reasoning decoder emitting two 3-ply candidate lines with self-evaluations and explicit `<CONFIRM>` / `<BACKTRACK>` decisions before `<COMMIT>`.
+
+**In Progress (v0.3+):**
+- **Full-epoch `ChessFormer-8.93M` (380M leak-free positions)** and next-generation distillation into both `<1M / <=2 MB` and larger (`>=5 MB`, `~25–35M`) searchless tiers.
+- **Multi-ply Horizon Regret-GRPO** and **joint WDL + HL-Gauss + Moves-Left value heads** for stronger searchless and MCTS play.
+- **Transposition-DAG MCTS + Syzygy endgame tablebase integration** for real-time search rivalling full-strength Stockfish.
 
 ---
 

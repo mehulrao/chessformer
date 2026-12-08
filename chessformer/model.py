@@ -666,6 +666,9 @@ DEFAULT_VARIANT = "898k"
 _VARIANT_ALIASES = {
     "898k": "898k",
     "1m": "898k",
+    "898k-grpo": "898k-grpo",
+    "898k_grpo": "898k-grpo",
+    "grpo": "898k-grpo",
     "8.93m": "8.93m",
     "9m": "8.93m",
 }

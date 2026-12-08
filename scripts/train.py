@@ -514,10 +514,16 @@ def main() -> None:
     if args.fp8:
         from torchao.float8 import convert_to_float8_training
 
-        convert_to_float8_training(
-            model,
-            module_filter_fn=lambda _, name: any(name.endswith(s) for s in ("qkv", "proj", "up", "down")),
-        )
+        def _fp8_filter(mod: nn.Module, name: str) -> bool:
+            if not isinstance(mod, nn.Linear):
+                return False
+            if not name.startswith(("stem.", "blocks.", "tail.")):
+                return False
+            if not any(name.endswith(s) for s in ("qkv", "proj", "up", "down", "gate")):
+                return False
+            return (mod.in_features % 16 == 0) and (mod.out_features % 16 == 0)
+
+        convert_to_float8_training(model, module_filter_fn=_fp8_filter)
 
     muon_params, adam_params = split_optimizer_params(model, args.optimizer, model_args["attn_gate"], soft_head)
     all_train_params = list(model.parameters()) + (list(soft_head.parameters()) if soft_head is not None else [])

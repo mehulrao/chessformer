@@ -152,24 +152,41 @@ class StockfishPool:
     ) -> None:
         self.nodes = nodes
         self.movetime = movetime
+        self.sf_path = sf_path
+        self.hash_mb = hash_mb
         self.engines = []
         for _ in range(size):
-            eng = chess.engine.SimpleEngine.popen_uci(sf_path)
-            eng.configure({"Threads": 1, "Hash": hash_mb, "UCI_LimitStrength": True, "UCI_Elo": 1600})
+            eng = self._spawn()
             self.engines.append([eng, 1600, threading.Lock()])
         self.executor = ThreadPoolExecutor(size)
+
+    def _spawn(self) -> chess.engine.SimpleEngine:
+        eng = chess.engine.SimpleEngine.popen_uci(self.sf_path)
+        eng.configure({"Threads": 1, "Hash": self.hash_mb, "UCI_LimitStrength": True, "UCI_Elo": 1600})
+        return eng
 
     def _play(self, slot: int, opponent: int | str, board: chess.Board) -> chess.Move:
         entry = self.engines[slot % len(self.engines)]
         with entry[2]:
-            if entry[1] != opponent:
-                switch_opponent(entry[0], entry[1], opponent)
-                entry[1] = opponent
-            if self.movetime is not None and isinstance(opponent, int):
-                limit = chess.engine.Limit(time=self.movetime)
-            else:
-                limit = chess.engine.Limit(nodes=opponent_nodes(opponent, self.nodes or 100_000))
-            return entry[0].play(board, limit).move
+            for attempt in range(2):
+                try:
+                    if entry[1] != opponent:
+                        switch_opponent(entry[0], entry[1], opponent)
+                        entry[1] = opponent
+                    if self.movetime is not None and isinstance(opponent, int):
+                        limit = chess.engine.Limit(time=self.movetime)
+                    else:
+                        limit = chess.engine.Limit(nodes=opponent_nodes(opponent, self.nodes or 100_000))
+                    return entry[0].play(board, limit).move
+                except (chess.engine.EngineError, OSError):
+                    try:
+                        entry[0].close()
+                    except Exception:
+                        pass
+                    entry[0] = self._spawn()
+                    entry[1] = 1600
+                    if attempt == 1:
+                        raise
 
     def submit(self, slot: int, opponent: int | str, board: chess.Board):
         return self.executor.submit(self._play, slot, opponent, board)
@@ -245,7 +262,11 @@ def main() -> None:
         default=None,
         help=f"Hugging Face repo ID (default when checkpoint omitted: {DEFAULT_HF_REPO})",
     )
-    parser.add_argument("--variant", default=DEFAULT_VARIANT, help="model variant on Hugging Face ('898k' or '8.93m')")
+    parser.add_argument(
+        "--variant",
+        default=DEFAULT_VARIANT,
+        help="model variant on Hugging Face ('898k', '898k-grpo', or '8.93m')",
+    )
     parser.add_argument("--config", default=None, help="optional explicit config JSON for a .safetensors file")
     parser.add_argument("--ladder", default="1600,1900,2200,2500")
     parser.add_argument("--games", type=int, default=50, help="games per opponent")

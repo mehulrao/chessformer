@@ -146,7 +146,7 @@ def main() -> None:
     parser.add_argument(
         "--variant",
         default=DEFAULT_VARIANT,
-        help="model variant on Hugging Face ('898k' or '8.93m', default: 898k)",
+        help="model variant on Hugging Face ('898k', '898k-grpo', or '8.93m'; default: 898k)",
     )
     parser.add_argument("--config", default=None, help="optional explicit config JSON for a .safetensors file")
     parser.add_argument("--puzzles", default="data/puzzles/deepmind_puzzles_10k.csv")

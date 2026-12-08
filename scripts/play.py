@@ -10,7 +10,7 @@ Features:
 - Live HL-Gauss win-probability eval bar + centipawns + latency (ms)
 - Top-5 policy probability bars + Top-3 board arrows on Lichess chessground
 - Temperature & repetition-avoidance controls
-- Auto-discovers local `.safetensors` / `.pt` files in `weights/` and Hugging Face variants (`898k`, `8.93m`)
+- Auto-discovers local `.safetensors` / `.pt` files in `weights/` and Hugging Face variants (`898k`, `898k-grpo`, `8.93m`)
 """
 
 from __future__ import annotations
@@ -202,12 +202,15 @@ class ModelRegistry:
                     local_variants["898k"] = item_id
                     if default_id is None:
                         default_id = item_id
+                elif p.name in ("chessformer_898k-grpo_bf16.safetensors", "chessformer_898k_grpo_bf16.safetensors"):
+                    local_variants["898k-grpo"] = item_id
                 elif p.name in ("chessformer_8.93m_bf16.safetensors", "chessformer_9m_bf16.safetensors"):
                     local_variants["8.93m"] = item_id
 
         # 3. Hugging Face Hub variants (auto-downloaded via huggingface_hub when selected)
         for variant, fallback_name, fallback_mb in (
             ("898k", "ChessFormer-898K", 1.81),
+            ("898k-grpo", "ChessFormer-898K-GRPO", 1.81),
             ("8.93m", "ChessFormer-8.93M", 17.88),
         ):
             if variant in local_variants:

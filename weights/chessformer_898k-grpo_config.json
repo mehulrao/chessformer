@@ -1,5 +1,5 @@
 {
-  "name": "ChessFormer-898K",
+  "name": "ChessFormer-898K-GRPO",
   "arch": "chessformer_v2",
   "width": 128,
   "layers": 4,
@@ -31,8 +31,7 @@
   "dm10k_solved": 0.7917,
   "pawn_proto_elo": 2227,
   "std_raw_elo": 2363,
-  "mcts_n800_elo": 3208,
-  "positions_trained": 180000000,
+  "positions_trained": 270000000,
   "hf_repo": "mehulrao2/chessformer",
   "hf_subfolder": "chessformer-898k-grpo",
   "stage": "stage3_regret_grpo"

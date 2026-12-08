@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chessformer"
-version = "0.1.0"
+version = "0.2.0"
 description = "Recurrent geometry-aware chess transformers pushing the sub-1M / <=2 MB searchless chess frontier."
 readme = "README.md"
 license = { file = "LICENSE" }
